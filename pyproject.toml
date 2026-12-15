@@ -34,12 +34,13 @@ dependencies = [
     "six==1.17.0",
     "wrapt==2.5.2",
     "importlib-metadata==8.7.1; python_version<'3.10'",
-    "importlib-metadata==9.0.1; python_version>='3.10'",
+    "importlib-metadata==9.0.1; python_version=='3.10'",
+    "importlib-metadata==10.2.0; python_version>='3.11'",
 ]
 
 [dependency-groups]
 dev = [
-    "ruff (>=0.15.0,<0.16.0)",
+    "ruff (>=0.17.6,<0.18.0)",
     "mock==5.2.0",
     "pexpect==4.9.0",
     "pytest==9.2.0",
@@ -84,6 +85,7 @@ select = [
 ]
 ignore = [
     "PLR0913",  # too-many-arguments
+    "PLR0917",  # too-many-positional-arguments
     "PLR2004",  # magic-value-comparison
     "PLW0603",  # global-statement
     "PLR0912",  # too-many-branches
