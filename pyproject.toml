@@ -31,12 +31,8 @@ dependencies = [
     "chardet==5.2.0; python_version<'3.10'",
     "chardet==7.7.0; python_version>='3.10'",
     "dateutils==0.6.12",
-    "requests==2.32.5; python_version<'3.10'",
-    "requests==2.34.2; python_version>='3.10'",
     "six==1.17.0",
     "wrapt==2.5.2",
-    "setuptools-scm==10.2.0; python_version<'3.10'",
-    "setuptools-scm==10.3.4; python_version>='3.10'",
     "importlib-metadata==8.7.1; python_version<'3.10'",
     "importlib-metadata==9.0.1; python_version>='3.10'",
 ]
@@ -46,11 +42,13 @@ dev = [
     "ruff (>=0.15.0,<0.16.0)",
     "mock==5.2.0",
     "pexpect==4.9.0",
-    "pytest==8.4.2; python_version<'3.10'",
-    "pytest==9.2.0; python_version>='3.10'",
+    "pytest==9.2.0",
     "pytest-retry==1.7.0",
     "dill==0.4.1",
 ]
+
+[tool.uv.dependency-groups]
+dev = {requires-python = ">=3.10"}
 
 [project.urls]
 Homepage = "https://github.com/wwade/jobrunner"
@@ -62,7 +60,7 @@ chatmail = "jobrunner.mail.chat:main"
 
 [tool.poetry]
 packages = [{include = "jobrunner"}]
-version = "0.0.0"  # Dynamic from setuptools-scm
+version = "0.0.0"  # Set by poetry-dynamic-versioning
 
 [tool.poetry.dependencies]
 python = "^3.9"
@@ -71,9 +69,6 @@ python = "^3.9"
 enable = true
 vcs = "git"
 style = "semver"
-
-[tool.setuptools_scm]
-# Enable setuptools-scm for dynamic versioning
 
 [tool.ruff]
 line-length = 85

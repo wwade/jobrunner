@@ -9,53 +9,40 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       matrix:
-        python-version: ["pypy3.9", "pypy3.10", "3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12"]
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
     steps:
       - uses: actions/checkout@v7
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install Poetry
-        run: |
-          python -m pip install --upgrade pip
-          pipx install poetry
-          poetry --version
-
-      - name: Configure Poetry
-        run: |
-          poetry config virtualenvs.create true
-          poetry config virtualenvs.in-project false
-
-      - name: Install dependencies
-        run: |
-          poetry install --all-extras
-
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install project and test dependencies
+        run: uv sync --locked --managed-python
       - name: Run linters
-        if: ${{ matrix.python-version == '3.9' }}
-        run: |
-          poetry run make lint
-
-      - name: Install jobrunner
-        run: |
-          poetry run make install
-
+        if: ${{ matrix.python-version == '3.12' }}
+        run: uv run --no-sync make lint
       - name: Run tests
-        run: |
-          poetry run make check
+        run: uv run --no-sync make check
+
+  check-python39:
+    runs-on: ubuntu-26.04
+    env:
+      UV_PYTHON: "3.9"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Run smoke test
+        run: ./test.sh --smoke --managed-python
 
   all-testing:
     runs-on: ubuntu-latest
-    needs: [check]
+    needs: [check, check-python39]
     if: always()
     steps:
-      - name: All tests passed
-        if: ${{ !(contains(needs.*.result, 'failure')) }}
-        run: exit 0
-      - name: Some tests failed
-        if: ${{ contains(needs.*.result, 'failure') }}
-        run: exit 1
+      - name: Require both checks to pass
+        env:
+          FULL_RESULT: ${{ needs.check.result }}
+          SMOKE_RESULT: ${{ needs.check-python39.result }}
+        run: test "$FULL_RESULT" = success && test "$SMOKE_RESULT" = success

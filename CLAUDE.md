@@ -10,20 +10,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Initial Setup
 ```bash
-# Install Poetry (if not already installed)
-curl -sSL https://install.python-poetry.org | python3 -
-
-# Install dependencies
-poetry install --all-extras
+# Install uv first, then sync the development environment
+uv sync --locked
 ```
 
 ### Code Formatting
 ```bash
 # Format and lint code (required before commits)
 ./format.sh
-
-# Or with poetry
-poetry run ./format.sh
 ```
 
 ### Benchmarking Performance Improvements
@@ -46,9 +40,9 @@ Example:
 ```bash
 ./test.sh
 ```
-This script automatically handles poetry setup, runs all linters, installs the package, and runs pytest with recommended options. Use this before committing.
+This script uses uv to install the locked dependencies, runs all linters, installs the package, and runs pytest with recommended options. Use this before committing.
 
-**Quick test run (if already in poetry env):**
+**Quick test run (if already in uv environment):**
 ```bash
 make check        # Just run tests, skip linting
 make all          # Lint + install + test
@@ -57,13 +51,13 @@ make all          # Lint + install + test
 **Manual pytest (most flexible):**
 ```bash
 # Run all tests with details
-poetry run pytest -v -l --durations=10 jobrunner/
+uv run --locked pytest -v -l --durations=10 jobrunner/
 
 # Run a specific test file
-poetry run pytest jobrunner/test/config_test.py
+uv run --locked pytest jobrunner/test/config_test.py
 
 # Run a specific test
-poetry run pytest jobrunner/test/config_test.py::TestClassName::test_method_name
+uv run --locked pytest jobrunner/test/config_test.py::TestClassName::test_method_name
 ```
 
 **Other Makefile targets:**
@@ -76,7 +70,7 @@ make format       # Format code (./format.sh)
 ### Local CI Testing
 ```bash
 # Test across multiple Python versions using Docker
-./test-docker.py [--versions 3.9 3.10 3.11] [--upgrade] [--ignore-unclean]
+./test-docker.py [--versions 3.9 3.10 3.11 3.12]
 ```
 
 ## Architecture
