@@ -7,8 +7,9 @@ from collections import defaultdict
 import json
 import os
 import sys
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
-import requests
 import six
 
 from jobrunner.argparse import addArgumentParserBaseFlags
@@ -86,9 +87,23 @@ def _postToGChat(text, uri, timeout, threadId=None):
     }
     if threadId:
         payload["thread"] = {"name": threadId}
-    ret = requests.post(uri, json=payload, headers=headers, timeout=timeout)
+    request = Request(uri, data=json.dumps(payload).encode("utf-8"), headers=headers)
+    if request.type != "https":
+        raise ValueError("Google Chat webhook must use HTTPS")
+
     try:
-        return ret.json()["thread"]["name"]
+        response = urlopen(request, timeout=timeout)
+    except HTTPError as error:
+        response = error
+
+    try:
+        with response:
+            result = json.load(response)
+    except json.JSONDecodeError:
+        return None
+
+    try:
+        return result["thread"]["name"]
     except (KeyError, TypeError):
         return None
 

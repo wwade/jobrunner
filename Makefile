@@ -16,7 +16,7 @@ lint: in-venv
 
 .PHONY: install
 install: in-venv
-	pip show shell-jobrunner || pip install .
+	uv pip show shell-jobrunner || uv pip install .
 
 .PHONY: in-venv check
 check: install

@@ -178,37 +178,24 @@ Hacking
 Primary workflow
 ~~~~~~~~~~~~~~~~
 
-It's highly recommend to work inside a virtualenv using ``pipenv``.
-
-Create new virtualenv and install an editable version of ``jobrunner``:
-
-.. code:: console
-
-    pipenv --three install --dev
-    pipenv run pip install -e .
-
-Autoformat the code and check linters:
+Install uv and Python 3.10 or newer, then create the development environment
+and run the full suite:
 
 .. code:: console
 
-    pipenv run ./format.sh
+    uv sync --locked
+    ./format.sh
+    ./test.sh
 
-Run tests:
-
-.. code:: console
-
-    pipenv run pytest
-
-Run CI checks locally
-~~~~~~~~~~~~~~~~~~~~~
-
-| This allows you to run something similar to the azure pipelines locally using docker.
-| It will use ``PIP_INDEX_URL`` and / or ``~/.config/pip/pip.conf`` to configure a pypi mirror.
-| This will also update ``Pipfile*.lock``.
+Run the Python 3.9 smoke test with ``./test.sh --smoke --python 3.9``. The
+Docker launcher runs the same smoke test on 3.9 and the full suite on newer
+versions:
 
 .. code:: console
 
-    ./test-docker.py [--versions 2.7 3.7 3.8] [--upgrade] [--ignore-unclean]
+    ./test-docker.py --versions 3.9 3.10 3.11 3.12
+
+Set ``UV_DEFAULT_INDEX`` to use a PyPI mirror when installing uv in the container.
 
 .. |Build Status| image:: https://dev.azure.com/wadecarpenter/jobrunner/_apis/build/status/wwade.jobrunner%20(azure%20native)?branchName=main
    :target: https://dev.azure.com/wadecarpenter/jobrunner/_build/latest?definitionId=2&branchName=main

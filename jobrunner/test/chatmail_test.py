@@ -1,10 +1,12 @@
 from __future__ import absolute_import, division, print_function
 
+from io import BytesIO
+import json
 import re
 from unittest import TestCase
+from urllib.error import HTTPError, URLError
 
 from mock import ANY, MagicMock, call, patch
-import requests
 import six
 
 from jobrunner.config import CHATMAIL_AT_ALL
@@ -16,30 +18,77 @@ from jobrunner.test.helpers import capturedOutput
 TIMEOUT = 10
 
 
-@patch("jobrunner.mail.chat.requests", new=MagicMock(requests))
+@patch("jobrunner.mail.chat.urlopen")
 class ChatPostTest(TestCase):
-    def testGoodRequest(self):
-        retMock = MagicMock(["json"])
-        chat.requests.post = MagicMock(return_value=retMock)
-        retMock.json.return_value = {"thread": {"name": "somethread"}}
+    def testGoodRequest(self, openMock):
+        response = BytesIO(b'{"thread": {"name": "somethread"}}')
+        openMock.return_value = response
+        hook = "https://something?key=test"
+
         self.assertEqual(
-            chat._postToGChat("foo", "https://something", TIMEOUT), "somethread"
+            chat._postToGChat("h\u00e9llo", hook, TIMEOUT, threadId="oldthread"),
+            "somethread",
         )
 
-    def testBadRequestReturn(self):
-        retMock = MagicMock(["json"])
-        chat.requests.post = MagicMock(return_value=retMock)
+        request = openMock.call_args.args[0]
+        openMock.assert_called_once_with(request, timeout=TIMEOUT)
+        self.assertEqual(request.full_url, hook)
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(
+            request.get_header("Content-type"), "application/json; charset=UTF-8"
+        )
+        self.assertEqual(
+            json.loads(request.data.decode("utf-8")),
+            {"text": "h\u00e9llo", "thread": {"name": "oldthread"}},
+        )
+        self.assertTrue(response.closed)
 
-        retValues = [
-            {"thread": None},
-            {},
-            {"thread": {}},
-        ]
-        for retVal in retValues:
-            retMock.json.return_value = retVal
-            self.assertEqual(
-                chat._postToGChat("foo", "https://something", TIMEOUT), None
-            )
+    def testMissingThread(self, openMock):
+        for result in ({"thread": None}, {}, {"thread": {}}):
+            with self.subTest(result=result):
+                response = BytesIO(json.dumps(result).encode("utf-8"))
+                openMock.return_value = response
+                self.assertIsNone(
+                    chat._postToGChat("foo", "https://something", TIMEOUT)
+                )
+                self.assertEqual(
+                    json.loads(openMock.call_args.args[0].data), {"text": "foo"}
+                )
+                self.assertTrue(response.closed)
+
+    def testHttpErrorResponse(self, openMock):
+        hook = "https://something"
+        response = BytesIO(b'{"error": {"message": "Bad Request"}}')
+        openMock.side_effect = HTTPError(hook, 400, "Bad Request", {}, response)
+
+        self.assertIsNone(chat._postToGChat("foo", hook, TIMEOUT))
+        self.assertTrue(response.closed)
+
+    def testInvalidJsonClosesResponse(self, openMock):
+        response = BytesIO(b"invalid JSON")
+        openMock.return_value = response
+
+        self.assertIsNone(chat._postToGChat("foo", "https://something", TIMEOUT))
+        self.assertTrue(response.closed)
+
+    def testNonJsonHttpErrorClosesResponse(self, openMock):
+        hook = "https://something"
+        response = BytesIO(b"<html>Bad Gateway</html>")
+        openMock.side_effect = HTTPError(hook, 502, "Bad Gateway", {}, response)
+
+        self.assertIsNone(chat._postToGChat("foo", hook, TIMEOUT))
+        self.assertTrue(response.closed)
+
+    def testTransportErrorPropagates(self, openMock):
+        openMock.side_effect = URLError("timed out")
+
+        with self.assertRaises(URLError):
+            chat._postToGChat("foo", "https://something", TIMEOUT)
+
+    def testNonHttpUrlIsRejected(self, openMock):
+        with self.assertRaises(ValueError):
+            chat._postToGChat("foo", "file:///example", TIMEOUT)
+        openMock.assert_not_called()
 
 
 @patch("jobrunner.mail.chat.ThreadIdCache._read", new=MagicMock())
@@ -55,7 +104,6 @@ class ChatThreadIdCacheTest(TestCase):
         self.assertIsNone(val)
 
 
-@patch("jobrunner.mail.chat.requests", new=object)
 @patch("jobrunner.mail.chat._postToGChat")
 @patch("jobrunner.mail.chat.Config", spec=chat.Config)
 @patch("jobrunner.mail.chat.ThreadIdCache._read")
@@ -92,10 +140,6 @@ class ChatTest(TestCase):
         # pylint: disable-msg=no-member
         text = chat._postToGChat.call_args[callIdx][0]
         self.assertMultilineRegexpMatches(text, regexp)
-
-    def testRequestSafetySanity(self, *_):
-        with self.assertRaises(AttributeError):
-            chat.requests.post("http://example.com/foo")
 
     def testBasicCall(self, *mockArgs):
         mocks = ChatTest.Mocks(mockArgs)
