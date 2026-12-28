@@ -1,9 +1,12 @@
 from __future__ import absolute_import, division, print_function
 
 import argparse
+from contextlib import redirect_stdout
+from io import StringIO
 import unittest
 
 from jobrunner.argparse import addArgumentParserBaseFlags, baseParsedArgsToArgList
+from jobrunner.main import parseArgs
 
 
 class TestDebugArgument(unittest.TestCase):
@@ -63,3 +66,24 @@ class TestDebugArgument(unittest.TestCase):
         argv = []
         argList = baseParsedArgsToArgList(argv, args)
         self.assertEqual([], argList)
+
+
+class TestJobReferenceHelp(unittest.TestCase):
+    def test_help_distinguishes_job_references_from_new_keys(self):
+        output = StringIO()
+        with redirect_stdout(output), self.assertRaises(SystemExit) as error:
+            parseArgs(["--help"])
+        self.assertEqual(0, error.exception.code)
+        help_text = " ".join(output.getvalue().split())
+
+        self.assertIn("JOB_REF can be a full job key", help_text)
+        self.assertIn(
+            "substring of a current or recent job's command line", help_text
+        )
+        self.assertIn("-k KEY, --key KEY", help_text)
+        self.assertIn("Assign an explicit key to the new job", help_text)
+        self.assertIn("-b JOB_REF, --blocked-by JOB_REF", help_text)
+        self.assertIn("-B JOB_REF, --blocked-by-success JOB_REF", help_text)
+        self.assertIn("-s JOB_REF, --show JOB_REF", help_text)
+        self.assertIn("--delete KEY", help_text)
+        self.assertIn("Remove inactive job by its exact key", help_text)
