@@ -328,8 +328,9 @@ def finish(job, rc):
 DESC = binDescriptionWithStandardFooter("""
 job - Job runner with logging
 
-Note: `.` is a common alias for any `key` argument and refers to the most recently
-started job.
+A JOB_REF can be a full job key or a substring of a current or recent job's
+command line. The alias `.` refers to the most recently started job.
+Unlike JOB_REF, --key KEY assigns a key to a new job.
 
 
 Examples:
@@ -405,9 +406,9 @@ def addNonExecOptions(op):
     op.add_argument(
         "-s",
         "--show",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
-        help="Get details for job specified by KEY",
+        help="Get details for job specified by JOB_REF",
     )
     op.add_argument(
         "-F",
@@ -431,16 +432,16 @@ def addNonExecOptions(op):
     )
     op.add_argument(
         "--pid",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
-        help="Show pstree for job specified by KEY",
+        help="Show pstree for job specified by JOB_REF",
     )
     op.add_argument(
         "-g",
         "--get-log",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
-        help="Get log file name for job specified by KEY",
+        help="Get log file name for job specified by JOB_REF",
     )
     op.add_argument(
         "-G",
@@ -451,21 +452,21 @@ def addNonExecOptions(op):
     op.add_argument("--info", action="store_true", help="Show DB info")
     op.add_argument(
         "--int",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
         help="Kill (INT) the specified job using its process group ID",
     )
     op.add_argument(
         "--stop",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
-        help="Force job status 'stopped' for the job specified by KEY",
+        help="Force job status 'stopped' for the job specified by JOB_REF",
     )
     op.add_argument(
         "--delete",
         metavar="KEY",
         action="append",
-        help="Remove inactive job specified by KEY",
+        help="Remove inactive job by its exact key",
     )
     op.add_argument(
         "--delete-sequence",
@@ -844,9 +845,9 @@ def parseArgs(args=None):
     op.add_argument(
         "--retry",
         "-y",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="store",
-        help="Retry job specified by KEY",
+        help="Retry a job specified by JOB_REF, or replay a saved sequence by name",
     )
     op.add_argument(
         "-r",
@@ -857,15 +858,16 @@ def parseArgs(args=None):
     )
     op.add_argument(
         "--done",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
-        help="Mark reminder as 'done' for the reminder specified by KEY",
+        help="Mark reminder as 'done' for the reminder specified by JOB_REF",
     )
     op.add_argument(
         "-k",
         "--key",
         metavar="KEY",
-        help="Specify job key to use (must be unique among active jobs)",
+        help="Assign an explicit key to the new job "
+        "(must be unique among active jobs)",
     )
     op.add_argument(
         "--sequence",
@@ -878,9 +880,9 @@ def parseArgs(args=None):
     op.add_argument(
         "-m",
         "--mail",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
-        help="Send mail on job completion for job specified by KEY",
+        help="Send mail on job completion for job specified by JOB_REF",
     )
     op.add_argument(
         "-N",
@@ -921,24 +923,24 @@ def parseArgs(args=None):
     op.add_argument(
         "-b",
         "--blocked-by",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
-        help="Specify that this job depends on the job specified by KEY",
+        help="Specify that this job depends on the job specified by JOB_REF",
     )
     op.add_argument(
         "-B",
         "--blocked-by-success",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
         help="Specify that this job depends on the successful execution "
-        "of the job specified by KEY",
+        "of the job specified by JOB_REF",
     )
     op.add_argument(
         "-w",
         "--wait",
-        metavar="KEY",
+        metavar="JOB_REF",
         action="append",
-        help="Wait for job specified by KEY to finish",
+        help="Wait for job specified by JOB_REF to finish",
     )
     op.add_argument(
         "-i",
